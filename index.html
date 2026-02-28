@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Suka Rasa POS v25 - Google Sheets</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      :root {
+        --red-sr: #d32f2f;
+        --dark-sr: #1a1a1a;
+      }
+      body {
+        background-color: #f8f9fa;
+        font-family: "Poppins", sans-serif;
+        overflow-x: hidden;
+      }
+      .hidden {
+        display: none !important;
+      }
+      .navbar {
+        background-color: var(--dark-sr) !important;
+        padding: 12px 20px;
+      }
+
+      /* Menu Grid */
+      .menu-card {
+        cursor: pointer;
+        border: 1px solid #eee;
+        border-radius: 12px;
+        transition: 0.2s;
+        background: #fff;
+        height: 100%;
+        position: relative;
+        z-index: 10;
+        overflow: hidden;
+      }
+      .menu-card:hover {
+        border-color: var(--red-sr);
+        transform: translateY(-3px);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+      }
+      .menu-img {
+        height: 90px;
+        width: 100%;
+        object-fit: cover;
+        background: #f9f9f9;
+      }
+      .price-badge {
+        background: var(--red-sr);
+        color: white;
+        padding: 2px 8px;
+        border-radius: 10px;
+        font-size: 0.7rem;
+        font-weight: 600;
+      }
+
+      /* Tabs */
+      .nav-pills .nav-link.active {
+        background-color: var(--red-sr);
+      }
+      .nav-link {
+        color: #555;
+        font-weight: 600;
+      }
+
+      /* Keranjang */
+      .cart-box {
+        position: sticky;
+        top: 15px;
+        border-top: 5px solid var(--red-sr) !important;
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+        background: #fff;
+        z-index: 100;
+      }
+      .cart-list {
+        max-height: 250px;
+        overflow-y: auto;
+      }
+      .cart-item {
+        border-bottom: 1px solid #f0f0f0;
+        padding: 8px 0;
+      }
+
+      /* Admin Stat */
+      .stat-card {
+        padding: 20px;
+        border-radius: 15px;
+        color: white;
+        text-align: center;
+        margin-bottom: 10px;
+      }
+      .bg-in {
+        background: linear-gradient(45deg, #2e7d32, #4caf50);
+      }
+      .bg-out {
+        background: linear-gradient(45deg, #c62828, #ef5350);
+      }
+      .bg-bal {
+        background: linear-gradient(45deg, #1565c0, #42a5f5);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="page-login"
+      class="vh-100 d-flex align-items-center justify-content-center"
+      style="background: var(--dark-sr)"
+    >
+      <div
+        class="bg-white p-5 rounded-4 shadow-lg text-center"
+        style="width: 100%; max-width: 380px"
+      >
+        <h2 class="fw-bold text-danger mb-1">SUKA RASA</h2>
+        <p class="text-muted small mb-4">Cloud Database System</p>
+        <input
+          type="text"
+          id="user"
+          class="form-control mb-3 rounded-pill"
+          placeholder="Username"
+        />
+        <input
+          type="password"
+          id="pass"
+          class="form-control mb-4 rounded-pill"
+          placeholder="Password"
+        />
+        <button
+          onclick="handleLogin()"
+          class="btn btn-danger w-100 rounded-pill py-2 fw-bold"
+        >
+          LOGIN
+        </button>
+      </div>
+    </div>
+
+    <div id="main-app" class="hidden">
+      <nav class="navbar navbar-dark mb-4">
+        <div class="container-fluid">
+          <span class="navbar-brand fw-bold"
+            >SUKA <span class="text-danger">RASA</span></span
+          >
+          <button
+            onclick="location.reload()"
+            class="btn btn-outline-danger btn-sm rounded-pill"
+          >
+            Logout
+          </button>
+        </div>
+      </nav>
+
+      <div class="container-fluid px-lg-5">
+        <div id="view-kasir" class="row hidden">
+          <div class="col-lg-8">
+            <ul
+              class="nav nav-pills mb-4 bg-white p-2 rounded-pill shadow-sm d-inline-flex"
+            >
+              <li class="nav-item">
+                <button
+                  class="nav-link active rounded-pill px-4"
+                  data-bs-toggle="pill"
+                  data-bs-target="#tab-menu"
+                >
+                  🛍️ Menu
+                </button>
+              </li>
+              <li class="nav-item">
+                <button
+                  class="nav-link rounded-pill px-4"
+                  data-bs-toggle="pill"
+                  data-bs-target="#tab-riwayat"
+                  onclick="showRiwayatKasir()"
+                >
+                  📋 Pesanan
+                </button>
+              </li>
+              <li class="nav-item">
+                <button
+                  class="nav-link rounded-pill px-4"
+                  data-bs-toggle="pill"
+                  data-bs-target="#tab-biaya"
+                >
+                  💸 Pengeluaran
+                </button>
+              </li>
+            </ul>
+
+            <div class="tab-content">
+              <div class="tab-pane fade show active" id="tab-menu">
+                <h6
+                  class="fw-bold text-danger mb-3 border-start border-4 border-danger ps-2"
+                >
+                  MAKANAN
+                </h6>
+                <div class="row g-2 mb-4" id="grid-food"></div>
+                <h6
+                  class="fw-bold text-primary mb-3 border-start border-4 border-primary ps-2"
+                >
+                  MINUMAN
+                </h6>
+                <div class="row g-2 mb-4" id="grid-drink"></div>
+              </div>
+
+              <div class="tab-pane fade" id="tab-riwayat">
+                <div class="card border-0 shadow-sm p-3">
+                  <h5 class="fw-bold mb-3">Pesanan Hari Ini</h5>
+                  <table class="table table-hover small">
+                    <thead>
+                      <tr>
+                        <th>Jam</th>
+                        <th>Item</th>
+                        <th>Bayar</th>
+                        <th>Total</th>
+                      </tr>
+                    </thead>
+                    <tbody id="list-riwayat-kasir"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div class="tab-pane fade" id="tab-biaya">
+                <div
+                  class="card border-0 shadow-sm p-4 mx-auto"
+                  style="max-width: 400px"
+                >
+                  <h5 class="fw-bold mb-3 text-center">Input Pengeluaran</h5>
+                  <input
+                    type="text"
+                    id="exp-ket"
+                    class="form-control mb-3"
+                    placeholder="Contoh: Beli Es Batu"
+                  />
+                  <input
+                    type="number"
+                    id="exp-val"
+                    class="form-control mb-4"
+                    placeholder="Nominal Rp"
+                  />
+                  <button
+                    onclick="saveExpKasir()"
+                    class="btn btn-danger w-100 rounded-pill py-2 fw-bold"
+                  >
+                    SIMPAN KE CLOUD
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-4">
+            <div class="card cart-box p-4">
+              <h5 class="fw-bold text-danger mb-3">Keranjang</h5>
+              <div id="cart-content" class="cart-list mb-3">
+                <p class="text-center text-muted py-4 small">
+                  Belum ada pesanan
+                </p>
+              </div>
+              <div class="mb-3">
+                <label class="small fw-bold">Metode Bayar:</label>
+                <select
+                  id="pay-mode"
+                  class="form-select border-danger rounded-pill"
+                >
+                  <option value="Tunai">💵 Tunai</option>
+                  <option value="QRIS">📱 QRIS</option>
+                </select>
+              </div>
+              <div
+                class="d-flex justify-content-between h4 fw-bold mt-4 border-top pt-3"
+              >
+                <span>TOTAL</span
+                ><span class="text-success" id="grand-total">Rp0</span>
+              </div>
+              <button
+                onclick="doCheckout()"
+                class="btn btn-danger btn-lg w-100 rounded-pill fw-bold mt-3"
+              >
+                PROSES BAYAR
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="view-admin" class="hidden">
+          <div class="row g-3 mb-4">
+            <div class="col-md-4">
+              <div class="stat-card bg-in">
+                <small>PEMASUKAN</small>
+                <h2 id="adm-in">Rp0</h2>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="stat-card bg-out">
+                <small>PENGELUARAN</small>
+                <h2 id="adm-out">Rp0</h2>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="stat-card bg-bal">
+                <small>SALDO KAS</small>
+                <h2 id="adm-bal">Rp0</h2>
+              </div>
+            </div>
+          </div>
+          <div class="card p-3 shadow-sm border-0">
+            <h6 class="fw-bold mb-3">Log Penjualan Terakhir</h6>
+            <table class="table table-sm small">
+              <tbody id="adm-log-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ==========================================
+      // KONFIGURASI: GANTI LINK DI BAWAH INI
+      // ==========================================
+      const SCRIPT_URL =
+        "https://script.google.com/macros/s/AKfycbwXzDn7QEebMZm1VtWrCq7XDcNXs2SJ39BiecgRcQS2CSaKIpJR1khMDN3PhmZFpXyy/exec";
+
+      const menus = [
+        {
+          id: 1,
+          n: "Mie Ayam Ori",
+          h: 10000,
+          c: "f",
+          i: "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=200",
+        },
+        {
+          id: 2,
+          n: "Bakso Ori",
+          h: 10000,
+          c: "f",
+          i: "https://images.unsplash.com/photo-1593001874117-1f9ad444634e?w=200",
+        },
+        {
+          id: 3,
+          n: "Mie Ayam Bakso",
+          h: 13000,
+          c: "f",
+          i: "https://images.unsplash.com/photo-1626074353765-517a681e40be?w=200",
+        },
+        {
+          id: 4,
+          n: "Mie Ayam Pangsit",
+          h: 13000,
+          c: "f",
+          i: "https://images.unsplash.com/photo-1552611052-d59a0d9741bc?w=200",
+        },
+        {
+          id: 5,
+          n: "Mie Ayam Ceker",
+          h: 13000,
+          c: "f",
+          i: "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?w=200",
+        },
+        {
+          id: 6,
+          n: "Bakso Urat",
+          h: 13000,
+          c: "f",
+          i: "https://images.unsplash.com/photo-1603533870343-863a35b1cc8c?w=200",
+        },
+        {
+          id: 7,
+          n: "Bakso Pangsit",
+          h: 13000,
+          c: "f",
+          i: "https://images.unsplash.com/photo-1547928576-a4a33237ecd3?w=200",
+        },
+        {
+          id: 8,
+          n: "Es Teh",
+          h: 3000,
+          c: "d",
+          i: "https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=200",
+        },
+        {
+          id: 9,
+          n: "Teh Anget",
+          h: 3000,
+          c: "d",
+          i: "https://images.unsplash.com/photo-1576092768241-dec231879fc3?w=200",
+        },
+        {
+          id: 10,
+          n: "Es Jeruk",
+          h: 5000,
+          c: "d",
+          i: "https://images.unsplash.com/photo-1613478223719-2ab802602423?w=200",
+        },
+        {
+          id: 11,
+          n: "Jeruk Anget",
+          h: 5000,
+          c: "d",
+          i: "https://images.unsplash.com/photo-1523906630133-f74b5d1c4b51?w=200",
+        },
+        {
+          id: 12,
+          n: "Kopi Hitam",
+          h: 4000,
+          c: "d",
+          i: "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=200",
+        },
+      ];
+
+      let db = JSON.parse(localStorage.getItem("sr_v25_db")) || {
+        in: 0,
+        out: 0,
+        logs: [],
+      };
+      let cart = [];
+
+      function handleLogin() {
+        const u = document.getElementById("user").value.toLowerCase();
+        const p = document.getElementById("pass").value;
+        if (
+          (u === "admin" && p === "admin123") ||
+          (u === "kasir" && p === "kasir123")
+        ) {
+          document.getElementById("page-login").classList.add("hidden");
+          document.getElementById("main-app").classList.remove("hidden");
+          if (u === "admin") {
+            document.getElementById("view-admin").classList.remove("hidden");
+            updateAdminUI();
+          } else {
+            document.getElementById("view-kasir").classList.remove("hidden");
+            renderKasirMenu();
+          }
+        } else {
+          alert("Login Gagal!");
+        }
+      }
+
+      function renderKasirMenu() {
+        const gf = document.getElementById("grid-food");
+        const gd = document.getElementById("grid-drink");
+        gf.innerHTML = gd.innerHTML = "";
+        menus.forEach((m) => {
+          const h = `<div class="col-4 col-md-3"><div class="menu-card shadow-sm text-center" onclick="addToCart(${m.id})">
+                <img src="${m.i}" class="menu-img"><div class="p-2"><div class="small fw-bold text-truncate">${m.n}</div>
+                <span class="price-badge">Rp${m.h.toLocaleString()}</span></div></div></div>`;
+          m.c === "f" ? (gf.innerHTML += h) : (gd.innerHTML += h);
+        });
+      }
+
+      function addToCart(id) {
+        const itm = menus.find((m) => m.id === id);
+        const ex = cart.find((c) => c.id === id);
+        if (ex) ex.q++;
+        else cart.push({ ...itm, q: 1 });
+        updateCartUI();
+      }
+
+      function updateCartUI() {
+        const el = document.getElementById("cart-content");
+        let t = 0;
+        el.innerHTML = "";
+        if (cart.length === 0)
+          el.innerHTML =
+            '<p class="text-center text-muted py-4 small">Kosong</p>';
+        cart.forEach((c, i) => {
+          t += c.h * c.q;
+          el.innerHTML += `<div class="cart-item d-flex justify-content-between align-items-center">
+                <div class="small fw-bold">${c.n} (${c.q}x)</div>
+                <div class="text-end small">Rp${(c.h * c.q).toLocaleString()} <span class="text-danger ms-2" style="cursor:pointer" onclick="remItem(${i})">x</span></div></div>`;
+        });
+        document.getElementById("grand-total").innerText =
+          "Rp" + t.toLocaleString();
+      }
+
+      function remItem(i) {
+        cart.splice(i, 1);
+        updateCartUI();
+      }
+
+      function doCheckout() {
+        const t = cart.reduce((s, i) => s + i.h * i.q, 0);
+        const m = document.getElementById("pay-mode").value;
+        if (t === 0) return alert("Pilih menu!");
+        const ket = cart.map((c) => `${c.q}x ${c.n}`).join(", ");
+
+        // Simpan Lokal
+        db.in += t;
+        db.logs.push({ id: Date.now(), t: "M", k: ket, v: t, m: m });
+        localStorage.setItem("sr_v25_db", JSON.stringify(db));
+
+        // Kirim Online ke Google Sheets
+        if (
+          SCRIPT_URL !==
+          "https://script.google.com/macros/s/AKfycbwXzDn7QEebMZm1VtWrCq7XDcNXs2SJ39BiecgRcQS2CSaKIpJR1khMDN3PhmZFpXyy/exec"
+        ) {
+          fetch(SCRIPT_URL + "?type=penjualan", {
+            method: "POST",
+            mode: "no-cors",
+            body: JSON.stringify({ k: ket, m: m, v: t }),
+          });
+        }
+
+        alert("Sukses!");
+        cart = [];
+        updateCartUI();
+        showRiwayatKasir();
+      }
+
+      function saveExpKasir() {
+        const k = document.getElementById("exp-ket").value;
+        const v = parseInt(document.getElementById("exp-val").value);
+        if (!k || !v) return alert("Lengkapi data!");
+
+        db.out += v;
+        db.logs.push({ id: Date.now(), t: "K", k: k, v: v, m: "-" });
+        localStorage.setItem("sr_v25_db", JSON.stringify(db));
+
+        if (
+          SCRIPT_URL !==
+          "https://script.google.com/macros/s/AKfycbwXzDn7QEebMZm1VtWrCq7XDcNXs2SJ39BiecgRcQS2CSaKIpJR1khMDN3PhmZFpXyy/exec"
+        ) {
+          fetch(SCRIPT_URL + "?type=pengeluaran", {
+            method: "POST",
+            mode: "no-cors",
+            body: JSON.stringify({ k: k, v: v }),
+          });
+        }
+
+        alert("Tersimpan!");
+        document.getElementById("exp-ket").value = "";
+        document.getElementById("exp-val").value = "";
+      }
+
+      function showRiwayatKasir() {
+        const b = document.getElementById("list-riwayat-kasir");
+        b.innerHTML = "";
+        db.logs
+          .filter((l) => l.t === "M")
+          .slice(-10)
+          .reverse()
+          .forEach((l) => {
+            b.innerHTML += `<tr><td class="small">${new Date(l.id).getHours()}:${new Date(l.id).getMinutes()}</td>
+            <td class="small text-truncate" style="max-width:120px;">${l.k}</td><td>${l.m}</td>
+            <td class="fw-bold small">Rp${l.v.toLocaleString()}</td></tr>`;
+          });
+      }
+
+      function updateAdminUI() {
+        document.getElementById("adm-in").innerText =
+          "Rp" + db.in.toLocaleString();
+        document.getElementById("adm-out").innerText =
+          "Rp" + db.out.toLocaleString();
+        document.getElementById("adm-bal").innerText =
+          "Rp" + (db.in - db.out).toLocaleString();
+        const al = document.getElementById("adm-log-body");
+        al.innerHTML = "";
+        db.logs
+          .slice(-15)
+          .reverse()
+          .forEach((l) => {
+            al.innerHTML += `<tr><td>${l.k}</td><td class="text-end fw-bold text-${l.t === "M" ? "success" : "danger"}">Rp${l.v.toLocaleString()}</td></tr>`;
+          });
+      }
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  </body>
+</html>
